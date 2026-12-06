@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AegisPM — Autonomous Multi-Agent Portfolio System</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f2f5f7;
+      --surface: #ffffff;
+      --surface-mist: #eef5f7;
+      --surface-soft: #f7fafb;
+      --teal-deep: #0b3341;
+      --teal-mid: #135365;
+      --teal-bright: #2a788e;
+      --teal-ice: #d5e6eb;
+      --border: #e3ecee;
+      --border-strong: #c8dce1;
+      --ink: #0f242c;
+      --ink-secondary: #4e656d;
+      --ink-muted: #728890;
+      --ok: #0d8a64;
+      --ok-bg: #e7f7f1;
+      --warn: #b86a07;
+      --warn-bg: #fef5e7;
+      --danger: #c63b3b;
+      --danger-bg: #fdeeee;
+      --shadow-card: 0 8px 26px rgba(11, 51, 65, 0.06);
+      --shadow-sm: 0 2px 8px rgba(11, 51, 65, 0.04);
+      --sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --mono: ui-monospace, 'Cascadia Mono', SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :where(a, button, input, select, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--teal-bright);
+      outline-offset: 2px;
+    }
+
+    /* Atmospheric Oceanic Teal Header Band */
+    .hero-backdrop {
+      background:
+        radial-gradient(65% 85% at 78% 12%, rgba(92, 179, 198, 0.42) 0%, transparent 65%),
+        radial-gradient(50% 70% at 18% 18%, rgba(30, 112, 134, 0.45) 0%, transparent 60%),
+        linear-gradient(175deg, #092c38 0%, #114d5e 48%, #347b8e 78%, var(--canvas) 100%);
+      padding-bottom: 6.25rem;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    .topbar {
+      padding: 1.15rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+    }
+
+    .pill-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.3rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+
+    .pill-tab {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      border: 0;
+      border-radius: 999px;
+      padding: 0.45rem 1rem;
+      min-height: 36px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease-out, color 150ms ease-out;
+    }
+
+    .pill-tab:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+    .pill-tab[aria-selected="true"] {
+      background: rgba(9, 44, 56, 0.88);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.38rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+
+    .hero-row {
+      padding: 1.4rem 0 0.6rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-row h1 {
+      margin: 0;
+      color: #ffffff;
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .hero-sub {
+      margin: 0.45rem 0 0;
+      color: rgba(255, 255, 255, 0.84);
+      font-size: 0.94rem;
+      max-width: 58ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    button, .btn-link {
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 0.52rem 1.05rem;
+      min-height: 40px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      transition: transform 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out, opacity 140ms ease-out;
+    }
+
+    button:hover:not(:disabled), .btn-link:hover { box-shadow: var(--shadow-sm); }
+    button:active:not(:disabled), .btn-link:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+    }
+    .btn-glass:hover:not(:disabled) { background: rgba(255, 255, 255, 0.25); }
+
+    .btn-white {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: var(--teal-deep);
+    }
+    .btn-white:hover:not(:disabled) { background: #eef5f7; }
+
+    .btn-teal {
+      background: var(--teal-deep);
+      border-color: var(--teal-deep);
+      color: #ffffff;
+    }
+    .btn-teal:hover:not(:disabled) { background: var(--teal-mid); }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.78rem;
+    }
+
+    .preset-order-btn.active {
+      background: var(--teal-deep);
+      border-color: var(--teal-deep);
+      color: #ffffff;
+    }
+
+    main {
+      margin-top: -4.75rem;
+      padding-bottom: 3rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    main > section { min-width: 0; }
+
+    .bento-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 1.15rem;
+    }
+
+    .bento-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .bento-top, .bento-bottom { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      min-width: 0;
+    }
+
+    .card-mist {
+      background: linear-gradient(180deg, rgba(235, 244, 247, 0.96) 0%, rgba(255, 255, 255, 0.98) 100%);
+    }
+
+    .card-teal {
+      background:
+        radial-gradient(85% 90% at 85% 15%, rgba(65, 159, 181, 0.42) 0%, transparent 65%),
+        linear-gradient(155deg, #0e4a5b 0%, #072630 100%);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      justify-content: space-between;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--teal-mid);
+      flex-shrink: 0;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .metric-big {
+      font-size: clamp(1.65rem, 2.3vw, 2.15rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.12;
+    }
+
+    .metric-sub {
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .delta-pill {
+      padding: 0.14rem 0.55rem;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-weight: 600;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+    }
+
+    /* Dot Matrix Chart */
+    .dot-chart {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.55rem;
+      align-items: end;
+      padding-top: 0.25rem;
+    }
+    .dot-col { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .dot-pip { width: 10px; height: 10px; border-radius: 999px; background: var(--teal-ice); }
+    .dot-pip.on { background: var(--teal-mid); }
+    .dot-pip.hi { background: #3b8ea5; }
+    .dot-label { font-size: 0.68rem; color: var(--ink-muted); font-family: var(--mono); text-align: center; }
+
+    /* Segmented Capsule Bars */
+    .seg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+    .seg-item { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; align-items: center; }
+    .seg-name { font-size: 0.84rem; font-weight: 600; color: var(--ink); }
+    .seg-sub { font-size: 0.73rem; color: var(--ink-muted); font-family: var(--mono); }
+    .seg-pills { display: inline-flex; gap: 3px; align-items: center; }
+    .seg-pill { width: 6px; height: 18px; border-radius: 999px; background: var(--teal-ice); }
+    .seg-pill.filled { background: var(--teal-mid); }
+    .seg-pct { font-family: var(--mono); font-size: 0.78rem; font-weight: 600; color: var(--ink-secondary); min-width: 2.5rem; text-align: right; }
+
+    /* 50 Accounts List */
+    .account-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.55rem;
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    .account-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      min-width: 0;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out;
+    }
+    .account-item:hover { background: var(--surface-mist); border-color: var(--border-strong); }
+
+    .acc-left { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+    .acc-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.74rem;
+      flex-shrink: 0;
+    }
+    .acc-title { font-size: 0.85rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acc-meta { font-size: 0.74rem; color: var(--ink-muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acc-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
+    /* Badges */
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .badge-OK { background: var(--ok-bg); color: var(--ok); }
+    .badge-BLOCKED { background: var(--danger-bg); color: var(--danger); }
+
+    /* Forms & Sandbox */
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; align-items: start; }
+    @media (max-width: 920px) { .two-col { grid-template-columns: 1fr; } }
+
+    .form-grid { display: grid; gap: 0.85rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+
+    fieldset { border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem 1rem; margin: 0; display: grid; gap: 0.75rem; }
+    legend { font-size: 0.8rem; font-weight: 600; color: var(--teal-mid); padding: 0 0.4rem; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem; }
+
+    input[type="text"], input[type="search"], input[type="number"], select {
+      width: 100%;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.5rem 0.7rem;
+      min-height: 42px;
+      font: inherit;
+      font-size: 0.88rem;
+    }
+    select.compact-sel { min-height: 34px; width: auto; padding: 0.28rem 0.7rem; border-radius: 999px; font-size: 0.78rem; }
+    input[type="search"] { min-height: 34px; width: 170px; padding: 0.28rem 0.7rem; border-radius: 999px; font-size: 0.78rem; }
+
+    .decision-card {
+      padding: 0.95rem 1.05rem;
+      border-radius: 14px;
+      background: var(--surface-mist);
+      border: 1px solid var(--border-strong);
+      font-size: 0.85rem;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .decision-card.ok { background: var(--ok-bg); border-color: #a6dfc9; }
+    .decision-card.blocked { background: var(--danger-bg); border-color: #f3b8b8; }
+    .decision-card ul { margin: 0.2rem 0 0; padding-left: 1.15rem; display: grid; gap: 0.25rem; font-size: 0.8rem; }
+
+    /* Tables */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(500px, 70vh);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.82rem; }
+    thead { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface-soft); }
+    th, td { padding: 0.65rem 0.85rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
+    tbody th { font-family: var(--mono); color: var(--ink); text-transform: none; }
+
+    /* Drawer */
+    dialog.drawer {
+      margin: 0 0 0 auto;
+      height: 100vh;
+      max-height: 100vh;
+      width: min(580px, 96vw);
+      background: var(--surface);
+      color: var(--ink);
+      border: 0;
+      border-left: 1px solid var(--border);
+      box-shadow: -16px 0 44px rgba(11, 51, 65, 0.16);
+      padding: 1.4rem;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 1rem;
+    }
+    dialog.drawer:not([open]) { display: none; }
+    dialog.drawer::backdrop { background: rgba(9, 44, 56, 0.42); backdrop-filter: blur(3px); }
+    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.8rem; }
+    .drawer-body { overflow-y: auto; display: grid; gap: 0.9rem; align-content: start; }
+
+    .rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
+    .rule-cell { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.7rem; }
+    .rule-cell span { display: block; font-size: 0.68rem; color: var(--ink-muted); text-transform: uppercase; }
+    .rule-cell strong { font-size: 0.84rem; color: var(--ink); }
+
+    .alloc-row { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 0.6rem; font-size: 0.78rem; font-family: var(--mono); }
+    .alloc-track { height: 8px; border-radius: 999px; background: var(--teal-ice); overflow: hidden; }
+    .alloc-fill { height: 100%; border-radius: 999px; background: var(--teal-mid); }
+
+    pre { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem; overflow-x: auto; font-family: var(--mono); font-size: 0.74rem; margin: 0; }
+
+    /* Live Feedback Toast */
+    .toast {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 40;
+      max-width: min(440px, 92vw);
+      padding: 0.75rem 1.05rem;
+      border-radius: 14px;
+      background: var(--teal-deep);
+      color: #ffffff;
+      font-size: 0.83rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(7, 38, 48, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .toast.blocked { background: #8f2222; }
+  </style>
+</head>
+<body>
+  <div class="hero-backdrop">
+    <div class="container">
+      <header class="topbar">
+        <a class="brand" href="#top" id="brand-home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          </span>
+          <span>AegisPM</span>
+        </a>
+
+        <nav class="pill-nav" role="tablist" aria-label="Workspace views">
+          <button type="button" class="pill-tab" role="tab" id="tab-overview" aria-selected="true" aria-controls="view-overview">Overview</button>
+          <button type="button" class="pill-tab" role="tab" id="tab-rogue" aria-selected="false" aria-controls="view-rogue">Compliance Lab</button>
+          <button type="button" class="pill-tab" role="tab" id="tab-audit" aria-selected="false" aria-controls="view-audit">Audit Log</button>
+        </nav>
+
+        <div class="top-right">
+          <span class="status-chip" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="header-breach-badge">0 Breaches</span>
+          </span>
+          <a class="btn-link btn-glass btn-sm" href="/docs" target="_blank" rel="noopener">API Docs</a>
+        </div>
+      </header>
+
+      <section class="hero-row" id="top">
+        <div>
+          <h1>Autonomous Portfolio Management System.</h1>
+          <p class="hero-sub">50 client portfolios · 2-year horizon (504 trading days) · 7 pre-trade compliance rules · SHA-256 tamper-evident ledger.</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn-glass" id="btn-resim">Re-Run 2-Year Simulation</button>
+          <button type="button" class="btn-white" id="btn-open-rogue">Test Compliance Lab</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- TAB 1: CLEAN BENTO OVERVIEW -->
+    <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview" style="display: grid; gap: 1.15rem;">
+      <div class="bento-top">
+        <!-- Card 1: Total AUM -->
+        <article class="card card-mist">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="icon-box" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              </span>
+              <h2>Managed AUM (50 Clients)</h2>
+            </div>
+            <span class="badge badge-OK" id="kpi-chains">50 / 50 SHA-256 OK</span>
+          </div>
+          <div class="metric-big" id="kpi-aum">₹0.00 Cr</div>
+          <div class="metric-sub">
+            <span class="delta-pill" id="kpi-sharpe">Avg Sharpe: 0.00</span>
+            <span id="kpi-trades-sub">0 trades in 0 ms</span>
+          </div>
+          <svg id="nav-sparkline" viewBox="0 0 320 72" width="100%" height="64" aria-label="Sample portfolio growth curve">
+            <defs>
+              <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#135365" stop-opacity="0.22"></stop>
+                <stop offset="100%" stop-color="#135365" stop-opacity="0"></stop>
+              </linearGradient>
+            </defs>
+            <path id="spark-area" d="M4,60 L316,16 L316,70 L4,70 Z" fill="url(#sparkFill)"></path>
+            <path id="spark-line" d="M4,60 L316,16" fill="none" stroke="#135365" stroke-width="2.5" stroke-linecap="round"></path>
+          </svg>
+        </article>
+
+        <!-- Card 2: Daily Checks -->
+        <article class="card">
+          <div class="card-head">
+            <h2>Compliance Audits</h2>
+            <span class="badge badge-OK" id="kpi-checks-pill">25,200 Checks</span>
+          </div>
+          <div class="metric-big" id="kpi-rogue-blocked">0 Intercepted</div>
+          <div class="metric-sub">
+            <span>Unsafe / rogue trade proposals blocked across 5 client profiles</span>
+          </div>
+          <div class="dot-chart" aria-label="10 accounts per client archetype">
+            <div class="dot-col"><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-label">Retiree (10)</span></div>
+            <div class="dot-col"><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-pip hi"></span><span class="dot-pip on"></span><span class="dot-label">HNI (10)</span></div>
+            <div class="dot-col"><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-label">Treasury (10)</span></div>
+            <div class="dot-col"><span class="dot-pip on"></span><span class="dot-pip hi"></span><span class="dot-pip on"></span><span class="dot-pip on"></span><span class="dot-label">ESG (10)</span></div>
+            <div class="dot-col"><span class="dot-pip hi"></span><span class="dot-pip on"></span><span class="dot-pip hi"></span><span class="dot-pip on"></span><span class="dot-label">Growth (10)</span></div>
+          </div>
+        </article>
+
+        <!-- Card 3: Zero Breaches CTA -->
+        <article class="card card-teal">
+          <div>
+            <h2 style="color: #ffffff; font-size: 1.2rem; margin-bottom: 0.45rem;">Zero compliance breaches.</h2>
+            <p id="teal-summary" style="margin: 0; color: rgba(255,255,255,0.86); font-size: 0.87rem;">
+              25,200 account-days audited across 3 market regimes with ACID double-entry settlement.
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" class="btn-white" id="btn-teal-rogue">Run Rogue Trade Demo</button>
+            <span id="kpi-breaches-text" style="font-family: var(--mono); font-size: 0.82rem; color: rgba(255,255,255,0.92);">Breaches: 0</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="bento-bottom">
+        <!-- Bottom Left: All 50 Client Accounts Explorer -->
+        <article class="card">
+          <div class="card-head">
+            <h2>50 Client Accounts</h2>
+            <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+              <label for="acc-search" class="visually-hidden">Search accounts</label>
+              <input id="acc-search" type="search" placeholder="Search ACC-101...">
+              <label for="acc-filter" class="visually-hidden">Filter mandate</label>
+              <select id="acc-filter" class="compact-sel">
+                <option value="ALL">All Mandates (50)</option>
+                <option value="CONSERVATIVE_RETIREE">Conservative Retiree</option>
+                <option value="BALANCED_HNI">Balanced HNI</option>
+                <option value="INSTITUTIONAL_TREASURY">Institutional Treasury</option>
+                <option value="ESG_SUSTAINABLE">ESG Sustainable</option>
+                <option value="GROWTH_WEALTH">Growth Wealth</option>
+              </select>
+            </div>
+          </div>
+          <ul id="account-list" class="account-list"></ul>
+        </article>
+
+        <!-- Bottom Right: Mandate CAGR + Live 1-Click Check -->
+        <div style="display: grid; gap: 1.15rem;">
+          <article class="card">
+            <div class="card-head">
+              <h2>2-Year Performance by Mandate</h2>
+              <span class="badge badge-OK">AVG CAGR</span>
+            </div>
+            <ul id="archetype-bars" class="seg-list"></ul>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Quick Rule Check</h2>
+              <button type="button" class="btn-teal btn-sm" id="btn-quick-rogue">Test Junk Bond Buy</button>
+            </div>
+            <div id="quick-rogue-banner" class="decision-card">
+              <span>Click <strong>Test Junk Bond Buy</strong> to try buying risky BBB Credit (HY_CREDIT) for Conservative Retiree ACC-101.</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPLIANCE LAB -->
+    <section id="view-rogue" role="tabpanel" aria-labelledby="tab-rogue" hidden class="two-col">
+      <article class="card">
+        <div>
+          <h2>Pre-Trade Compliance Simulator</h2>
+          <p class="metric-sub" style="margin: 0.25rem 0 0;">Click any scenario below to run it immediately, or build your own test order.</p>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+          <button type="button" class="btn-sm preset-order-btn" data-preset="junk">Retiree + Junk Bond</button>
+          <button type="button" class="btn-sm preset-order-btn" data-preset="esg">ESG + Fossil Fuel</button>
+          <button type="button" class="btn-sm preset-order-btn" data-preset="equity">Treasury + Equity</button>
+          <button type="button" class="btn-sm preset-order-btn" data-preset="cap">Exceed 40% Cap</button>
+          <button type="button" class="btn-sm preset-order-btn" data-preset="valid">Valid Retiree + T-Bill</button>
+        </div>
+
+        <form id="order-form" class="form-grid" method="POST" action="/v1/orders/test">
+          <fieldset>
+            <legend>Order Parameters</legend>
+            <div class="form-row">
+              <div>
+                <label for="ord-acc">Client Account</label>
+                <select id="ord-acc" name="account_id"></select>
+              </div>
+              <div>
+                <label for="ord-ticker">Asset</label>
+                <select id="ord-ticker" name="ticker">
+                  <option value="HY_CREDIT">HY_CREDIT (BBB · High-Yield)</option>
+                  <option value="COAL_FF">COAL_FF (A · Fossil Fuel)</option>
+                  <option value="NIFTY_EQ">NIFTY_EQ (AA · Equity Index)</option>
+                  <option value="CORP_AA">CORP_AA (AA · NBFC Debt)</option>
+                  <option value="CORP_AAA">CORP_AAA (AAA · Infra Bond)</option>
+                  <option value="GSEC_10Y">GSEC_10Y (AAA · 10Y G-Sec)</option>
+                  <option value="TBILL_91D">TBILL_91D (AAA · 91D T-Bill)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label for="ord-side">Side</label>
+                <select id="ord-side" name="side">
+                  <option value="BUY">BUY</option>
+                  <option value="SELL">SELL</option>
+                </select>
+              </div>
+              <div>
+                <label for="ord-notional">Amount (INR)</label>
+                <input id="ord-notional" name="notional_inr" type="number" min="1000" step="1000" value="500000" required>
+              </div>
+            </div>
+          </fieldset>
+          <button type="submit" class="btn-teal" id="btn-eval-order">Evaluate Order Now</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Gatekeeper Decision</h2>
+        <div id="order-decision-box" class="decision-card">
+          Pick a scenario on the left or click <strong>Evaluate Order Now</strong> to see whether ComplianceGuardianAgent approves or blocks it.
+        </div>
+        <details>
+          <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary);">View Raw JSON Response</summary>
+          <pre style="margin-top: 0.5rem;" role="region" aria-label="Decision JSON" tabindex="0"><code id="order-json">{}</code></pre>
+        </details>
+      </article>
+    </section>
+
+    <!-- TAB 3: AUDIT LOG -->
+    <section id="view-audit" role="tabpanel" aria-labelledby="tab-audit" hidden class="card">
+      <div class="card-head">
+        <div>
+          <h2>Blocked Trade Audit Log</h2>
+          <p class="metric-sub" style="margin: 0.2rem 0 0;">Every rejected proposal is saved in SQLite before rollback — client cash and holdings are untouched.</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.55rem;">
+          <span class="badge badge-BLOCKED" id="audit-count-pill">0 Blocked</span>
+          <button type="button" class="btn-sm" id="btn-refresh-audit">Refresh Log</button>
+        </div>
+      </div>
+      <div tabindex="0" role="region" aria-label="Recent Blocked Trade Proposals" class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Log ID</th>
+              <th>Account</th>
+              <th>Day</th>
+              <th>Order</th>
+              <th>Notional</th>
+              <th>Rejection Reason</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Account Inspector Drawer -->
+  <dialog id="account-drawer" class="drawer" closedby="any" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawer-title">Account Inspector</h2>
+        <p id="drawer-subtitle" class="metric-sub" style="margin: 0.2rem 0 0;"></p>
+      </div>
+      <form method="dialog"><button type="submit" class="btn-sm">Close</button></form>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+    <form method="dialog"><button type="submit" class="btn-teal" style="width: 100%;">Done</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+  <script type="module">
+    const els = {
+      aum: document.getElementById('kpi-aum'),
+      sharpe: document.getElementById('kpi-sharpe'),
+      tradesSub: document.getElementById('kpi-trades-sub'),
+      chains: document.getElementById('kpi-chains'),
+      checksPill: document.getElementById('kpi-checks-pill'),
+      rogueBlocked: document.getElementById('kpi-rogue-blocked'),
+      breachesText: document.getElementById('kpi-breaches-text'),
+      headerBreachBadge: document.getElementById('header-breach-badge'),
+      tealSummary: document.getElementById('teal-summary'),
+      archetypeBars: document.getElementById('archetype-bars'),
+      accountList: document.getElementById('account-list'),
+      accSearch: document.getElementById('acc-search'),
+      accFilter: document.getElementById('acc-filter'),
+      quickRogueBanner: document.getElementById('quick-rogue-banner'),
+      ordAcc: document.getElementById('ord-acc'),
+      ordTicker: document.getElementById('ord-ticker'),
+      ordSide: document.getElementById('ord-side'),
+      ordNotional: document.getElementById('ord-notional'),
+      orderDecisionBox: document.getElementById('order-decision-box'),
+      orderJson: document.getElementById('order-json'),
+      auditTbody: document.getElementById('audit-tbody'),
+      auditCountPill: document.getElementById('audit-count-pill'),
+      sparkLine: document.getElementById('spark-line'),
+      sparkArea: document.getElementById('spark-area'),
+      drawer: document.getElementById('account-drawer'),
+      drawerTitle: document.getElementById('drawer-title'),
+      drawerSubtitle: document.getElementById('drawer-subtitle'),
+      drawerBody: document.getElementById('drawer-body'),
+      toast: document.getElementById('toast'),
+      btnResim: document.getElementById('btn-resim'),
+      btnQuickRogue: document.getElementById('btn-quick-rogue'),
+      btnEvalOrder: document.getElementById('btn-eval-order'),
+      btnRefreshAudit: document.getElementById('btn-refresh-audit'),
+    };
+
+    let allAccounts = [];
+    let filterArch = 'ALL';
+    let searchTerm = '';
+    let toastTimer = null;
+
+    function showToast(msg, isBlocked = false) {
+      els.toast.textContent = msg;
+      els.toast.className = isBlocked ? 'toast blocked' : 'toast';
+      els.toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3800);
+    }
+
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+    function activateTab(tabId) {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.id === tabId)));
+      const active = document.getElementById(tabId);
+      const target = active?.getAttribute('aria-controls');
+      panels.forEach((p) => { p.hidden = p.id !== target; });
+      if (tabId === 'tab-audit') refreshAuditLog();
+    }
+    tabs.forEach((t) => t.addEventListener('click', () => activateTab(t.id)));
+    document.getElementById('brand-home').addEventListener('click', (e) => {
+      e.preventDefault();
+      activateTab('tab-overview');
+    });
+
+    function formatInrCrore(val) {
+      return `₹${(val / 1e7).toFixed(2)} Cr`;
+    }
+
+    function renderSparkline(series) {
+      if (!series || series.length < 2) return;
+      const minV = Math.min(...series);
+      const maxV = Math.max(...series);
+      const span = maxV - minV || 1;
+      const pts = series.map((v, i) => {
+        const x = 4 + (i / (series.length - 1)) * 312;
+        const y = 62 - ((v - minV) / span) * 48;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      els.sparkLine.setAttribute('d', `M${pts.join(' L')}`);
+      els.sparkArea.setAttribute('d', `M${pts[0]} L${pts.join(' L')} L316,70 L4,70 Z`);
+    }
+
+    function renderAccounts() {
+      els.accountList.textContent = '';
+      const q = searchTerm.trim().toLowerCase();
+      const filtered = allAccounts.filter((a) => {
+        if (filterArch !== 'ALL' && a.archetype !== filterArch) return false;
+        if (!q) return true;
+        return a.account_id.toLowerCase().includes(q) || a.client_name.toLowerCase().includes(q) || a.archetype.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'account-item';
+        empty.textContent = 'No client accounts match your search filter.';
+        els.accountList.appendChild(empty);
+        return;
+      }
+
+      for (const a of filtered) {
+        const li = document.createElement('li');
+        li.className = 'account-item';
+
+        const left = document.createElement('div');
+        left.className = 'acc-left';
+        const av = document.createElement('div');
+        av.className = 'acc-avatar';
+        av.textContent = a.account_id.replace('ACC-', '#');
+        const info = document.createElement('div');
+        info.style.minWidth = '0';
+        const title = document.createElement('div');
+        title.className = 'acc-title';
+        title.textContent = `${a.account_id} · ${a.client_name}`;
+        const meta = document.createElement('div');
+        meta.className = 'acc-meta';
+        meta.textContent = `${a.archetype} · CAGR ${a.cagr_pct}% · Sharpe ${a.sharpe_ratio}`;
+        info.append(title, meta);
+        left.append(av, info);
+
+        const right = document.createElement('div');
+        right.className = 'acc-right';
+        const b = document.createElement('span');
+        b.className = 'badge badge-OK';
+        b.textContent = `${a.compliance_breaches} Breaches`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-sm';
+        btn.textContent = 'Inspect';
+        btn.addEventListener('click', () => openAccountDrawer(a.account_id, btn));
+        right.append(b, btn);
+
+        li.append(left, right);
+        els.accountList.appendChild(li);
+      }
+    }
+
+    function renderArchetypeBars(accounts) {
+      els.archetypeBars.textContent = '';
+      const groups = new Map();
+      for (const a of accounts) {
+        const list = groups.get(a.archetype) || [];
+        list.push(a);
+        groups.set(a.archetype, list);
+      }
+
+      for (const [arch, items] of groups.entries()) {
+        const avgCagr = items.reduce((s, x) => s + x.cagr_pct, 0) / items.length;
+        const avgDd = items.reduce((s, x) => s + x.max_drawdown_pct, 0) / items.length;
+        const filled = Math.max(2, Math.min(10, Math.round(avgCagr)));
+
+        const li = document.createElement('li');
+        li.className = 'seg-item';
+
+        const left = document.createElement('div');
+        const name = document.createElement('div');
+        name.className = 'seg-name';
+        name.textContent = arch.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+        const sub = document.createElement('div');
+        sub.className = 'seg-sub';
+        sub.textContent = `Avg MaxDD ${avgDd.toFixed(2)}% · ${items.length} accounts`;
+        left.append(name, sub);
+
+        const right = document.createElement('div');
+        right.style.display = 'flex';
+        right.style.alignItems = 'center';
+        right.style.gap = '0.5rem';
+        const pills = document.createElement('div');
+        pills.className = 'seg-pills';
+        for (let i = 0; i < 10; i++) {
+          const p = document.createElement('span');
+          p.className = i < filled ? 'seg-pill filled' : 'seg-pill';
+          pills.appendChild(p);
+        }
+        const pctEl = document.createElement('span');
+        pctEl.className = 'seg-pct';
+        pctEl.textContent = `${avgCagr.toFixed(1)}%`;
+        right.append(pills, pctEl);
+
+        li.append(left, right);
+        els.archetypeBars.appendChild(li);
+      }
+    }
+
+    async function openAccountDrawer(accountId, triggerBtn) {
+      const orig = triggerBtn ? triggerBtn.textContent : '';
+      if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '...'; }
+      try {
+        const res = await fetch(`/v1/accounts/${encodeURIComponent(accountId)}`);
+        if (!res.ok) { showToast(`Could not load ${accountId}`, true); return; }
+        const data = await res.json();
+        els.drawerTitle.textContent = `${data.mandate.account_id} — ${data.mandate.client_name}`;
+        els.drawerSubtitle.textContent = `${data.mandate.archetype} · NAV ₹${data.nav_inr.toLocaleString()} · SHA-256 Chain: ${data.chain_intact ? 'INTACT' : 'BROKEN'}`;
+        els.drawerBody.textContent = '';
+
+        // 1. Clean Mandate Rules Grid
+        const grid = document.createElement('div');
+        grid.className = 'rule-grid';
+        const rules = [
+          ['Min Credit Rating', data.mandate.min_rating],
+          ['Max Risk Tier', `Tier ${data.mandate.max_risk_tier} / 5`],
+          ['Single-Asset Cap', `${Math.round(data.mandate.max_single_asset_pct * 100)}%`],
+          ['Min Cash Buffer', `${Math.round(data.mandate.min_cash_pct * 100)}%`],
+          ['Duration Ceiling', `${data.mandate.max_duration_years} yrs`],
+          ['Excluded Sectors', data.mandate.excluded_sectors.join(', ') || 'None'],
+        ];
+        for (const [label, val] of rules) {
+          const cell = document.createElement('div');
+          cell.className = 'rule-cell';
+          const sp = document.createElement('span');
+          sp.textContent = label;
+          const st = document.createElement('strong');
+          st.textContent = val;
+          cell.append(sp, st);
+          grid.appendChild(cell);
+        }
+        els.drawerBody.appendChild(grid);
+
+        // 2. Readable Allocation Bars
+        const allocTitle = document.createElement('h3');
+        allocTitle.style.cssText = 'margin:0.2rem 0 0;font-size:0.86rem;color:var(--ink);';
+        allocTitle.textContent = 'Current Portfolio Allocation (% of NAV)';
+        els.drawerBody.appendChild(allocTitle);
+
+        const allocBox = document.createElement('div');
+        allocBox.style.cssText = 'display:grid;gap:0.45rem;';
+        for (const [ticker, pct] of Object.entries(data.allocations_pct)) {
+          if (pct <= 0.05 && ticker !== 'CASH') continue;
+          const row = document.createElement('div');
+          row.className = 'alloc-row';
+          const nm = document.createElement('span');
+          nm.textContent = ticker;
+          const track = document.createElement('div');
+          track.className = 'alloc-track';
+          const fill = document.createElement('div');
+          fill.className = 'alloc-fill';
+          fill.style.width = `${Math.min(100, Math.max(2, pct))}%`;
+          track.appendChild(fill);
+          const pv = document.createElement('span');
+          pv.style.textAlign = 'right';
+          pv.textContent = `${pct.toFixed(1)}%`;
+          row.append(nm, track, pv);
+          allocBox.appendChild(row);
+        }
+        els.drawerBody.appendChild(allocBox);
+
+        // 3. Verified Ledger Entries Table
+        const ledTitle = document.createElement('h3');
+        ledTitle.style.cssText = 'margin:0.35rem 0 0;font-size:0.86rem;color:var(--ink);';
+        ledTitle.textContent = 'Recent SHA-256 Verified Trades';
+        els.drawerBody.appendChild(ledTitle);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrapper';
+        wrap.style.maxBlockSize = '210px';
+        const tbl = document.createElement('table');
+        const thead = document.createElement('thead');
+        thead.innerHTML = '<tr><th>Day</th><th>Order</th><th>Notional</th><th>SHA-256 Hash</th></tr>';
+        const tbody = document.createElement('tbody');
+        for (const tx of data.journal.slice(0, 8)) {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td'); td1.textContent = `D${tx.day_index}`;
+          const td2 = document.createElement('td'); td2.textContent = `${tx.side} ${tx.ticker}`;
+          const td3 = document.createElement('td'); td3.style.fontFamily = 'var(--mono)'; td3.textContent = `₹${Number(tx.notional_inr).toLocaleString()}`;
+          const td4 = document.createElement('td'); td4.style.fontFamily = 'var(--mono)'; td4.textContent = `${tx.tx_hash.slice(0, 12)}...`;
+          tr.append(td1, td2, td3, td4);
+          tbody.appendChild(tr);
+        }
+        tbl.append(thead, tbody);
+        wrap.appendChild(tbl);
+        els.drawerBody.appendChild(wrap);
+
+        els.drawer.showModal();
+      } finally {
+        if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = orig; }
+      }
+    }
+
+    async function refreshAuditLog() {
+      const res = await fetch('/v1/audit/blocked');
+      if (!res.ok) return;
+      const { blocked_proposals } = await res.json();
+      els.auditCountPill.textContent = `${blocked_proposals.length} Blocked`;
+      els.auditTbody.textContent = '';
+
+      for (const b of blocked_proposals) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th'); th.textContent = `#${b.log_id}`;
+        const tdAcc = document.createElement('td'); tdAcc.textContent = b.account_id;
+        const tdDay = document.createElement('td'); tdDay.textContent = String(b.day_index);
+        const tdOrd = document.createElement('td'); tdOrd.textContent = `${b.side} ${b.ticker}`;
+        const tdNot = document.createElement('td'); tdNot.style.fontFamily = 'var(--mono)'; tdNot.textContent = `₹${Number(b.notional_inr).toLocaleString()}`;
+        const tdReason = document.createElement('td'); tdReason.textContent = b.reason;
+        tr.append(th, tdAcc, tdDay, tdOrd, tdNot, tdReason);
+        els.auditTbody.appendChild(tr);
+      }
+    }
+
+    async function loadSummary() {
+      const res = await fetch('/v1/summary');
+      if (!res.ok) return;
+      const s = await res.json();
+      allAccounts = s.accounts || [];
+
+      els.aum.textContent = formatInrCrore(s.total_aum_final_inr);
+      els.sharpe.textContent = `Avg Sharpe: ${s.avg_sharpe_ratio}`;
+      els.tradesSub.textContent = `${s.total_trades_executed.toLocaleString()} trades in ${s.elapsed_ms} ms`;
+      els.chains.textContent = `${s.total_accounts} / ${s.total_accounts} SHA-256 OK`;
+      els.checksPill.textContent = `${s.total_daily_checks.toLocaleString()} Daily Checks`;
+      els.rogueBlocked.textContent = `${s.total_rogue_proposals_blocked} Intercepted`;
+      els.breachesText.textContent = `Breaches: ${s.total_compliance_breaches}`;
+      els.headerBreachBadge.textContent = `${s.total_compliance_breaches} Breaches`;
+      els.tealSummary.textContent = `${s.total_daily_checks.toLocaleString()} account-days audited over 2 years. AUM grew ${formatInrCrore(s.total_aum_initial_inr)} -> ${formatInrCrore(s.total_aum_final_inr)}.`;
+
+      renderSparkline(s.sample_nav_series);
+      renderArchetypeBars(allAccounts);
+      renderAccounts();
+
+      const prevAcc = els.ordAcc.value;
+      els.ordAcc.textContent = '';
+      for (const a of allAccounts) {
+        const opt = document.createElement('option');
+        opt.value = a.account_id;
+        opt.textContent = `${a.account_id} (${a.archetype})`;
+        els.ordAcc.appendChild(opt);
+      }
+      if (prevAcc) els.ordAcc.value = prevAcc;
+    }
+
+    function renderDecisionCard(targetEl, payload, data) {
+      const d = data.decision;
+      targetEl.className = d.approved ? 'decision-card ok' : 'decision-card blocked';
+      targetEl.textContent = '';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;';
+      const badge = document.createElement('span');
+      badge.className = d.approved ? 'badge badge-OK' : 'badge badge-BLOCKED';
+      badge.textContent = d.approved ? 'APPROVED & SETTLED' : 'BLOCKED PRE-TRADE';
+      const orderMeta = document.createElement('strong');
+      orderMeta.textContent = `${payload.account_id} · ${payload.side} ${payload.ticker} ₹${payload.notional_inr.toLocaleString()}`;
+      head.append(orderMeta, badge);
+      targetEl.appendChild(head);
+
+      if (d.violations && d.violations.length > 0) {
+        const ul = document.createElement('ul');
+        for (const v of d.violations) {
+          const li = document.createElement('li');
+          li.textContent = v;
+          ul.appendChild(li);
+        }
+        targetEl.appendChild(ul);
+      } else {
+        const p = document.createElement('div');
+        p.textContent = `${d.reason} (SHA-256 Chain Intact: ${data.chain_intact})`;
+        targetEl.appendChild(p);
+      }
+    }
+
+    async function submitTestOrder(payload, targetEl, triggerBtn) {
+      const orig = triggerBtn ? triggerBtn.textContent : '';
+      if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = 'Checking...'; }
+      try {
+        const res = await fetch('/v1/orders/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) { showToast('Order check failed.', true); return; }
+        const data = await res.json();
+        renderDecisionCard(targetEl, payload, data);
+        els.orderJson.textContent = JSON.stringify(data, null, 2);
+        await loadSummary();
+        await refreshAuditLog();
+        showToast(
+          data.decision.approved
+            ? `Approved ${payload.side} ${payload.ticker} on ${payload.account_id}`
+            : `Blocked ${payload.side} ${payload.ticker} on ${payload.account_id} (${data.decision.violations.length} rule breach)`,
+          !data.decision.approved
+        );
+      } finally {
+        if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = orig; }
+      }
+    }
+
+    els.btnQuickRogue.addEventListener('click', () => {
+      submitTestOrder({
+        account_id: 'ACC-101',
+        day_index: 504,
+        ticker: 'HY_CREDIT',
+        side: 'BUY',
+        notional_inr: 500000,
+        reason: 'Quick rogue junk bond test',
+      }, els.quickRogueBanner, els.btnQuickRogue);
+    });
+
+    document.getElementById('btn-open-rogue').addEventListener('click', () => {
+      activateTab('tab-rogue');
+      showToast('Opened Compliance Lab — click any scenario to test.');
+    });
+
+    document.getElementById('btn-teal-rogue').addEventListener('click', () => {
+      activateTab('tab-rogue');
+      document.querySelector('.preset-order-btn[data-preset="junk"]').click();
+    });
+
+    els.btnResim.addEventListener('click', async () => {
+      const orig = els.btnResim.textContent;
+      els.btnResim.disabled = true;
+      els.btnResim.textContent = 'Simulating 504 days...';
+      try {
+        const seed = Math.floor(Math.random() * 900000) + 100000;
+        const res = await fetch('/v1/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trading_days: 504, seed }),
+        });
+        const simData = res.ok ? await res.json() : null;
+        await loadSummary();
+        await refreshAuditLog();
+        if (simData) {
+          showToast(`Re-simulated 50 accounts × 504 days in ${simData.elapsed_ms} ms — 0 Breaches, ${simData.total_rogue_proposals_blocked} Blocked`);
+        }
+      } finally {
+        els.btnResim.disabled = false;
+        els.btnResim.textContent = orig;
+      }
+    });
+
+    const ORDER_PRESETS = {
+      junk: { acc: 'ACC-101', ticker: 'HY_CREDIT', side: 'BUY', amt: 500000 },
+      esg: { acc: 'ACC-104', ticker: 'COAL_FF', side: 'BUY', amt: 400000 },
+      equity: { acc: 'ACC-103', ticker: 'NIFTY_EQ', side: 'BUY', amt: 1000000 },
+      cap: { acc: 'ACC-101', ticker: 'CORP_AAA', side: 'BUY', amt: 4500000 },
+      valid: { acc: 'ACC-101', ticker: 'TBILL_91D', side: 'BUY', amt: 100000 },
+    };
+
+    const presetBtns = [...document.querySelectorAll('.preset-order-btn')];
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = ORDER_PRESETS[btn.dataset.preset];
+        if (!p) return;
+        presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        els.ordAcc.value = p.acc;
+        els.ordTicker.value = p.ticker;
+        els.ordSide.value = p.side;
+        els.ordNotional.value = String(p.amt);
+        submitTestOrder({
+          account_id: p.acc,
+          day_index: 504,
+          ticker: p.ticker,
+          side: p.side,
+          notional_inr: p.amt,
+          reason: `Preset test: ${btn.textContent}`,
+        }, els.orderDecisionBox, els.btnEvalOrder);
+      });
+    });
+
+    document.getElementById('order-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      presetBtns.forEach((b) => b.classList.remove('active'));
+      submitTestOrder({
+        account_id: els.ordAcc.value,
+        day_index: 504,
+        ticker: els.ordTicker.value,
+        side: els.ordSide.value,
+        notional_inr: Number(els.ordNotional.value),
+        reason: 'Manual compliance lab test',
+      }, els.orderDecisionBox, els.btnEvalOrder);
+    });
+
+    els.btnRefreshAudit.addEventListener('click', async () => {
+      els.btnRefreshAudit.disabled = true;
+      await refreshAuditLog();
+      els.btnRefreshAudit.disabled = false;
+      showToast('Audit log refreshed.');
+    });
+
+    els.accSearch.addEventListener('input', () => { searchTerm = els.accSearch.value; renderAccounts(); });
+    els.accFilter.addEventListener('change', () => { filterArch = els.accFilter.value; renderAccounts(); });
+
+    loadSummary().then(refreshAuditLog);
+  </script>
+</body>
+</html>

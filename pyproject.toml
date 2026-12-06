@@ -1,0 +1,9 @@
+[project]
+name = "aegis-pm"
+version = "1.0.0"
+description = "AegisPM: Autonomous Multi-Agent Portfolio Management System with Pre-Trade Compliance and ACID Double-Entry Ledger"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
